@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Price Prediction - ML Application</title>
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚗 Car Price Prediction System</h1>
+            <p class="subtitle">Machine Learning-based Price Estimation using Multiple Linear Regression</p>
+        </header>
+
+        <div class="info-section">
+            <div class="info-card">
+                <h3>📊 Dataset Information</h3>
+                <p><strong>Total Records:</strong> <span id="totalRecords">--</span></p>
+                <p><strong>Features:</strong> <span id="totalFeatures">11</span></p>
+                <p><strong>Training Set:</strong> <span id="trainSize">--</span></p>
+                <p><strong>Testing Set:</strong> <span id="testSize">--</span></p>
+                <p><strong>Data Status:</strong> <span id="dataStatus" class="status-badge">Not Loaded</span></p>
+            </div>
+
+            <div class="info-card">
+                <h3>🤖 Model Performance</h3>
+                <p><strong>Algorithm:</strong> Linear Regression</p>
+                <p><strong>R² Score:</strong> <span id="r2Score">--</span></p>
+                <p><strong>RMSE:</strong> <span id="rmseScore">--</span></p>
+                <p><strong>MAE:</strong> <span id="maeScore">--</span></p>
+                <p><strong>Model Status:</strong> <span id="modelStatus" class="status-badge">Not Trained</span></p>
+            </div>
+
+            <div class="info-card">
+                <h3>🎯 Key Features</h3>
+                <p>✓ Brand Goodwill</p>
+                <p>✓ Horsepower</p>
+                <p>✓ Mileage (km/l)</p>
+                <p>✓ Engine Size (cc)</p>
+                <p>✓ Car Age (years)</p>
+                <p>✓ And more...</p>
+            </div>
+        </div>
+
+        <div class="upload-section">
+            <h2>📁 Step 1: Upload Dataset</h2>
+            <div class="upload-container">
+                <input type="file" id="fileInput" accept=".csv" style="display: none;">
+                <button id="uploadBtn" class="btn btn-primary">📂 Upload CSV File</button>
+                <button id="useSampleBtn" class="btn btn-secondary">🎲 Use Sample Dataset</button>
+                <p class="upload-info">Upload a CSV file with car features or use our sample dataset</p>
+            </div>
+        </div>
+
+        <div class="data-preview-section" id="dataPreviewSection" style="display: none;">
+            <h2>👀 Step 2: Data Preview</h2>
+            <div class="table-container">
+                <div id="dataPreview"></div>
+            </div>
+            <div class="data-stats" id="dataStats"></div>
+        </div>
+
+        <div class="preprocessing-section" id="preprocessingSection" style="display: none;">
+            <h2>🔧 Step 3: Data Preprocessing</h2>
+            <div class="preprocessing-controls">
+                <div class="control-group">
+                    <label>
+                        <input type="checkbox" id="handleMissing" checked>
+                        Handle Missing Values
+                    </label>
+                </div>
+                <div class="control-group">
+                    <label>
+                        <input type="checkbox" id="removeOutliers" checked>
+                        Remove Outliers (IQR method)
+                    </label>
+                </div>
+                <div class="control-group">
+                    <label>
+                        <input type="checkbox" id="normalizeFeatures" checked>
+                        Normalize Features
+                    </label>
+                </div>
+                <div class="control-group">
+                    <label for="testSplit">Test Set Size:</label>
+                    <select id="testSplit">
+                        <option value="0.2" selected>20%</option>
+                        <option value="0.25">25%</option>
+                        <option value="0.3">30%</option>
+                    </select>
+                </div>
+                <button id="preprocessBtn" class="btn btn-primary">⚙️ Preprocess Data</button>
+            </div>
+            <div id="preprocessingResults"></div>
+        </div>
+
+        <div class="training-section" id="trainingSection" style="display: none;">
+            <h2>🚀 Step 4: Train Model</h2>
+            <div class="training-controls">
+                <button id="trainBtn" class="btn btn-primary">🎯 Train Linear Regression Model</button>
+                <button id="evaluateBtn" class="btn btn-secondary" disabled>📊 Evaluate Model</button>
+            </div>
+            <div id="trainingProgress"></div>
+        </div>
+
+        <div class="results-section" id="resultsSection" style="display: none;">
+            <h2>📈 Step 5: Model Results</h2>
+            
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3>Actual vs Predicted Prices</h3>
+                    <canvas id="scatterChart"></canvas>
+                </div>
+                <div class="chart-card">
+                    <h3>Residuals Distribution</h3>
+                    <canvas id="residualsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <h3>Feature Importance (Coefficients)</h3>
+                <canvas id="featureImportanceChart"></canvas>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-value" id="r2Display">--</div>
+                    <div class="metric-label">R² Score</div>
+                    <div class="metric-description">Variance explained by model</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="rmseDisplay">--</div>
+                    <div class="metric-label">RMSE</div>
+                    <div class="metric-description">Root Mean Squared Error</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="maeDisplay">--</div>
+                    <div class="metric-label">MAE</div>
+                    <div class="metric-description">Mean Absolute Error</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="prediction-section" id="predictionSection" style="display: none;">
+            <h2>🔮 Step 6: Make Predictions</h2>
+            <div class="prediction-form">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="brandGoodwill">Brand Goodwill (1-10)</label>
+                        <input type="number" id="brandGoodwill" min="1" max="10" value="7" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label for="horsepower">Horsepower (HP)</label>
+                        <input type="number" id="horsepower" min="50" max="500" value="150" step="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="mileage">Mileage (km/l)</label>
+                        <input type="number" id="mileage" min="5" max="30" value="15" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label for="engineSize">Engine Size (cc)</label>
+                        <input type="number" id="engineSize" min="800" max="5000" value="1500" step="100">
+                    </div>
+                    <div class="form-group">
+                        <label for="carAge">Car Age (years)</label>
+                        <input type="number" id="carAge" min="0" max="20" value="3" step="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="kmDriven">Kilometers Driven</label>
+                        <input type="number" id="kmDriven" min="0" max="200000" value="30000" step="1000">
+                    </div>
+                    <div class="form-group">
+                        <label for="fuelType">Fuel Type</label>
+                        <select id="fuelType">
+                            <option value="1">Petrol</option>
+                            <option value="2">Diesel</option>
+                            <option value="3">Electric</option>
+                            <option value="4">Hybrid</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="transmission">Transmission</label>
+                        <select id="transmission">
+                            <option value="1">Manual</option>
+                            <option value="2">Automatic</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="seatingCapacity">Seating Capacity</label>
+                        <input type="number" id="seatingCapacity" min="2" max="8" value="5" step="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="numOwners">Number of Owners</label>
+                        <input type="number" id="numOwners" min="1" max="5" value="1" step="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="bootSpace">Boot Space (liters)</label>
+                        <input type="number" id="bootSpace" min="200" max="800" value="400" step="50">
+                    </div>
+                </div>
+                <button id="predictBtn" class="btn btn-primary btn-large">💰 Predict Car Price</button>
+            </div>
+            <div id="predictionResult" class="prediction-result"></div>
+        </div>
+
+        <div class="documentation-section">
+            <h2>📚 Documentation & Guide</h2>
+            
+            <div class="doc-card">
+                <h3>🎯 What is Linear Regression?</h3>
+                <p>Linear Regression is a supervised machine learning algorithm that models the relationship between a dependent variable (car price) and one or more independent variables (features) by fitting a linear equation to observed data.</p>
+                <div class="formula">
+                    <strong>Formula:</strong> Price = β₀ + β₁×Feature₁ + β₂×Feature₂ + ... + βₙ×Featureₙ
+                </div>
+            </div>
+
+            <div class="doc-card">
+                <h3>🔍 Feature Engineering</h3>
+                <ul>
+                    <li><strong>Brand Goodwill:</strong> Numerical representation of brand reputation and reliability</li>
+                    <li><strong>Horsepower:</strong> Engine power output affecting performance and price</li>
+                    <li><strong>Mileage:</strong> Fuel efficiency in kilometers per liter</li>
+                    <li><strong>Engine Size:</strong> Engine displacement in cubic centimeters</li>
+                    <li><strong>Car Age:</strong> Years since manufacturing (depreciation factor)</li>
+                    <li><strong>KM Driven:</strong> Total distance traveled (wear indicator)</li>
+                    <li><strong>Fuel Type:</strong> Petrol, Diesel, Electric, or Hybrid</li>
+                    <li><strong>Transmission:</strong> Manual or Automatic gearbox</li>
+                    <li><strong>Seating Capacity:</strong> Number of passengers</li>
+                    <li><strong>Number of Owners:</strong> Previous ownership count</li>
+                    <li><strong>Boot Space:</strong> Cargo capacity in liters</li>
+                </ul>
+            </div>
+
+            <div class="doc-card">
+                <h3>📊 Evaluation Metrics</h3>
+                <ul>
+                    <li><strong>R² Score (Coefficient of Determination):</strong> Measures how well predictions match actual values. Range: 0 to 1. Higher is better. >0.7 is good.</li>
+                    <li><strong>RMSE (Root Mean Squared Error):</strong> Average prediction error in same units as target. Lower is better. Penalizes large errors.</li>
+                    <li><strong>MAE (Mean Absolute Error):</strong> Average absolute difference between predicted and actual values. Lower is better. More interpretable than RMSE.</li>
+                </ul>
+            </div>
+
+            <div class="doc-card">
+                <h3>⚙️ Data Preprocessing Steps</h3>
+                <ol>
+                    <li><strong>Missing Value Handling:</strong> Fill missing numerical values with median and categorical with mode</li>
+                    <li><strong>Outlier Removal:</strong> Remove extreme values using Interquartile Range (IQR) method</li>
+                    <li><strong>Feature Normalization:</strong> Scale features to similar ranges using min-max scaling</li>
+                    <li><strong>Train-Test Split:</strong> Divide data into training and testing sets (typically 80-20 or 70-30)</li>
+                </ol>
+            </div>
+
+            <div class="doc-card">
+                <h3>🌟 Real-World Applications</h3>
+                <ul>
+                    <li><strong>Used Car Marketplaces:</strong> Automatic price estimation for sellers and buyers</li>
+                    <li><strong>Insurance Companies:</strong> Vehicle valuation for coverage determination</li>
+                    <li><strong>Dealerships:</strong> Trade-in value assessment and inventory pricing</li>
+                    <li><strong>Banks & Finance:</strong> Loan amount determination for car financing</li>
+                    <li><strong>Auction Platforms:</strong> Reserve price setting and bid guidance</li>
+                </ul>
+            </div>
+
+            <div class="doc-card">
+                <h3>💡 Tips for Better Predictions</h3>
+                <ul>
+                    <li>Ensure your dataset has at least 100+ records for reliable results</li>
+                    <li>Include diverse range of car types and price points</li>
+                    <li>Remove or handle missing values appropriately</li>
+                    <li>Check for and remove outliers that could skew results</li>
+                    <li>Use feature normalization for better model convergence</li>
+                    <li>Validate model with unseen test data</li>
+                </ul>
+            </div>
+        </div>
+
+        <footer>
+            <p>🚗 Car Price Prediction System | Built with HTML, CSS & JavaScript | Machine Learning Application</p>
+            <p>Features: Linear Regression • Data Preprocessing • Feature Engineering • Model Evaluation</p>
+        </footer>
+    </div>
+
+    <script src="./script.js"></script>
+</body>
+</html>
